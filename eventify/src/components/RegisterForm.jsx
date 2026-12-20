@@ -1,0 +1,12 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useAuth } from "../context/AuthContext";
+import "./RegisterForm.css";
+
+export default function RegisterForm() {
+  const [form,setForm]=useState({name:"",email:"",phone:"",password:"",confirm:"",terms:false});
+  const {register}=useAuth(); const navigate=useNavigate();
+  const submit=(e)=>{e.preventDefault();if(!form.name||!form.email||!form.phone||!form.password)return toast.error("Please fill in all fields.");if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))return toast.error("Enter a valid email address.");if(form.password.length<6)return toast.error("Password must be at least 6 characters.");if(form.password!==form.confirm)return toast.error("Passwords do not match.");if(!form.terms)return toast.error("Please agree to the terms.");if(!register({name:form.name,email:form.email,phone:form.phone,password:form.password}))return toast.error("An account with this email already exists.");toast.success("Account created successfully!");navigate("/login");};
+  return <form className="auth-form register-form" onSubmit={submit}><h1>Create Account</h1><p>Join Eventify and start discovering memorable events.</p><div className="register-grid"><label>Full Name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Your name"/></label><label>Mobile Number<input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="+91 98765 43210"/></label></div><label>Email Address<input type="email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="you@example.com"/></label><div className="register-grid"><label>Password<input type="password" value={form.password} onChange={e=>setForm({...form,password:e.target.value})} placeholder="Minimum 6 characters"/></label><label>Confirm Password<input type="password" value={form.confirm} onChange={e=>setForm({...form,confirm:e.target.value})} placeholder="Repeat password"/></label></div><div className="terms"><label><input type="checkbox" checked={form.terms} onChange={e=>setForm({...form,terms:e.target.checked})}/> I agree to the Terms and Privacy Policy</label></div><button className="btn btn-primary full-btn" type="submit">Create Account</button><div className="auth-switch">Already have an account? <Link to="/login">Login</Link></div></form>;
+}

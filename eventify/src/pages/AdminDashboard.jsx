@@ -1,0 +1,33 @@
+import { useState } from "react";
+import { Navigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { FaCalendarAlt, FaTicketAlt, FaUsers, FaMoneyBillAlt, FaPlus, FaEdit, FaTrash } from "react-icons/fa";
+import { useAuth } from "../context/AuthContext";
+import { useEvents } from "../context/EventContext";
+import AdminSidebar from "../components/AdminSidebar";
+import AdminNavbar from "../components/AdminNavbar";
+import "./AdminDashboard.css";
+
+export default function AdminDashboard() {
+  const {user}=useAuth(); const {events,bookings,addEvent,updateEvent,deleteEvent,cancelBooking}=useEvents();
+  const [tab,setTab]=useState("dashboard");const [editing,setEditing]=useState(null);const [form,setForm]=useState({name:"",category:"",image:"",date:"",time:"",venue:"",description:"",price:"",seats:"",organizer:"Eventify",highlights:[]});
+  if(!user||user.role!=="admin")return <Navigate to="/login" replace />;
+  const revenue=bookings.filter(b=>b.status==="Confirmed").reduce((sum,b)=>sum+Number(b.totalPrice||0),0);
+  const openAdd=()=>{setEditing(null);setForm({name:"",category:"",image:"",date:"",time:"",venue:"",description:"",price:"",seats:"",organizer:"Eventify",highlights:["Live experience","Premium service","Great atmosphere"]});setTab("events")};
+  const openEdit=(ev)=>{setEditing(ev.id);setForm({...ev,highlights:ev.highlights||[]});setTab("events")};
+  const submit=(e)=>{e.preventDefault();if(!form.name||!form.category||!form.date||!form.price||!form.seats)return toast.error("Complete all required event fields.");const payload={...form,image:form.image||"https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&w=900&q=80",price:Number(form.price),seats:Number(form.seats)};editing?updateEvent({...payload,id:editing}):addEvent(payload);toast.success(editing?"Event updated":"Event added");setEditing(null);setForm({name:"",category:"",image:"",date:"",time:"",venue:"",description:"",price:"",seats:"",organizer:"Eventify",highlights:[]})};
+  const remove=(id)=>{deleteEvent(id);toast.success("Event deleted");};
+  return <div className="admin-layout"><AdminSidebar tab={tab} setTab={setTab}/><main className="admin-main"><AdminNavbar/><div className="admin-content">
+    {tab==="dashboard"&&<>
+      <div className="admin-title"><div><h1>Dashboard Overview</h1><p>Monitor Eventify performance</p></div><button className="btn btn-primary" onClick={openAdd}><FaPlus/> Add New Event</button></div>
+      <div className="stat-grid">{[[FaCalendarAlt,events.length,"Total Events","#6952d6"],[FaTicketAlt,bookings.length,"Total Bookings","#1c9b85"],[FaUsers,new Set(bookings.map(b=>b.email)).size,"Total Customers","#dd9b35"],[FaMoneyBillAlt,revenue.toLocaleString("en-IN"),"Total Revenue","#dc6c86"]].map(([Icon,value,label,color])=><article className="stat-card" key={label}><div style={{background:color+"18",color}}><Icon/></div><span>{label}</span><strong>{value}</strong></article>)}</div>
+      <h3 className="admin-subtitle">Recent Bookings</h3><div className="admin-table"><table><thead><tr><th>Booking ID</th><th>Customer</th><th>Event</th><th>Amount</th><th>Status</th></tr></thead><tbody>{bookings.slice(0,5).map(b=><tr key={b.id}><td>{b.id}</td><td>{b.name}</td><td>{b.eventName}</td><td>₹{Number(b.totalPrice).toLocaleString("en-IN")}</td><td><span className={b.status==="Cancelled"?"status cancelled":"status"}>{b.status}</span></td></tr>)}</tbody></table></div>
+    </>}
+    {tab==="events"&&<>
+      <div className="admin-title"><div><h1>Manage Events</h1><p>Add, edit or remove events</p></div><button className="btn btn-primary" onClick={openAdd}><FaPlus/> Add Event</button></div>
+      <div className="admin-events-layout"><form className="event-admin-form" onSubmit={submit}><h3>{editing?"Edit Event":"Add New Event"}</h3><div className="form-grid"><label>Event Name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label><label>Category<input value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/></label><label>Date<input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/></label><label>Time<input value={form.time} onChange={e=>setForm({...form,time:e.target.value})}/></label><label>Venue<input value={form.venue} onChange={e=>setForm({...form,venue:e.target.value})}/></label><label>Image URL<input value={form.image} onChange={e=>setForm({...form,image:e.target.value})}/></label><label>Price<input type="number" value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/></label><label>Seats<input type="number" value={form.seats} onChange={e=>setForm({...form,seats:e.target.value})}/></label></div><label>Description<textarea value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></label><button className="btn btn-primary" type="submit">{editing?"Update Event":"Add Event"}</button></form><div className="admin-table event-table"><table><thead><tr><th>Event</th><th>Date</th><th>Seats</th><th>Price</th><th>Actions</th></tr></thead><tbody>{events.map(ev=><tr key={ev.id}><td>{ev.name}</td><td>{ev.date}</td><td>{ev.seats}</td><td>₹{ev.price}</td><td><button className="table-action edit" onClick={()=>openEdit(ev)}><FaEdit/></button><button className="table-action delete" onClick={()=>remove(ev.id)}><FaTrash/></button></td></tr>)}</tbody></table></div></div>
+    </>}
+    {tab==="bookings"&&<><div className="admin-title"><div><h1>Manage Bookings</h1><p>View and cancel reservations</p></div></div><div className="admin-table"><table><thead><tr><th>ID</th><th>Customer</th><th>Email</th><th>Event</th><th>Tickets</th><th>Total</th><th>Status</th><th>Action</th></tr></thead><tbody>{bookings.map(b=><tr key={b.id}><td>{b.id}</td><td>{b.name}</td><td>{b.email}</td><td>{b.eventName}</td><td>{b.tickets}</td><td>₹{b.totalPrice}</td><td><span className={b.status==="Cancelled"?"status cancelled":"status"}>{b.status}</span></td><td>{b.status==="Confirmed"&&<button className="table-action delete" onClick={()=>{cancelBooking(b.id);toast.success("Booking cancelled")}}><FaTrash/></button>}</td></tr>)}</tbody></table></div></>}
+    {tab==="customers"&&<><div className="admin-title"><div><h1>Customers</h1><p>Customer and booking details</p></div></div><div className="customer-grid">{[...new Map(bookings.map(b=>[b.email,b])).values()].map(c=><article className="customer-card" key={c.email}><div>{c.name?.charAt(0)||"C"}</div><strong>{c.name}</strong><span>{c.email}</span><small>{c.phone}</small></article>)}</div>{bookings.length===0&&<div className="empty-state">No customer bookings yet.</div>}</>}
+  </div></main></div>;
+}
